@@ -1,0 +1,2198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Deja Lite Reader</title>
+  <style>
+    :root {
+      --bg: #f7f1e8;
+      --panel: #fffaf2;
+      --ink: #292620;
+      --muted: #766d60;
+      --line: #e3d6c4;
+      --accent: #426b55;
+      --accent2: #d47c4f;
+      --soft: #efe5d5;
+      --known: #dff0df;
+      --learning: #fff0c8;
+      --new: #fffdf8;
+      --danger: #ad4b4b;
+      --shadow: 0 18px 48px rgba(68, 48, 28, .12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(212, 124, 79, .18), transparent 34rem),
+        linear-gradient(135deg, #fbf7ef, var(--bg));
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    header {
+      padding: 28px clamp(16px, 4vw, 42px) 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 52px);
+      letter-spacing: -.05em;
+      line-height: .95;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: -.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      max-width: 820px;
+      line-height: 1.6;
+      margin-top: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      border: 1px solid var(--line);
+      background: rgba(255, 250, 242, .78);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    main {
+      padding: 0 clamp(16px, 4vw, 42px) 42px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.42fr) minmax(340px, .78fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 1020px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    section, aside {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: rgba(255, 250, 242, .9);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .block { padding: 18px; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 14px 18px;
+      border-top: 1px solid var(--line);
+      background: rgba(239, 229, 213, .46);
+    }
+
+    textarea, input, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fffdf8;
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 12px 14px;
+      font: inherit;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 210px;
+      resize: vertical;
+      line-height: 1.62;
+    }
+
+    button {
+      border: 0;
+      background: var(--accent);
+      color: white;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: transform .12s ease, opacity .12s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    button.secondary {
+      background: #fffdf8;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    button.orange { background: var(--accent2); }
+    button.danger { background: var(--danger); }
+
+    .mini {
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .iphone-notice {
+      border: 1px solid rgba(66, 107, 85, .35);
+      border-radius: 18px;
+      background: #eef5ed;
+      color: #355342;
+      padding: 12px 14px;
+      line-height: 1.55;
+      margin-top: 12px;
+    }
+
+    .desktop-youtube-only {
+      display: none;
+    }
+
+    .reader {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 62vh;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    #sentencesHost {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .reader-controls {
+      position: sticky;
+      top: 0;
+      z-index: 8;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 250, 242, .96);
+      box-shadow: 0 12px 28px rgba(68, 48, 28, .12);
+      padding: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      backdrop-filter: blur(8px);
+    }
+
+    .inline-controls {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .sentence.active .inline-controls {
+      display: flex;
+    }
+
+    .sentence {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fffdf8;
+      padding: 14px;
+      line-height: 1.78;
+      cursor: pointer;
+    }
+
+    .sentence.active {
+      border-color: rgba(66, 107, 85, .55);
+      background: #eef5ed;
+      box-shadow: inset 4px 0 0 var(--accent);
+    }
+
+    .sentence.saved {
+      border-color: rgba(212, 124, 79, .55);
+    }
+
+    .word {
+      border-radius: 6px;
+      padding: 1px 2px;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+    }
+
+    .word:hover { background: #f8dfcb; }
+    .word.saved-learning { background: var(--learning); }
+    .word.saved-known { background: var(--known); }
+    .word.saved-ignore { opacity: .55; }
+
+    .translation {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--line);
+      color: #5e5145;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .video-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 860px) {
+      .video-panel { grid-template-columns: 1fr; }
+    }
+
+    .youtube-frame {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      background: #201b16;
+    }
+
+    .youtube-frame.floating {
+      position: fixed;
+      right: clamp(12px, 3vw, 28px);
+      bottom: clamp(12px, 3vw, 28px);
+      width: min(430px, calc(100vw - 24px));
+      z-index: 45;
+      box-shadow: 0 20px 60px rgba(20, 14, 8, .32);
+    }
+
+    @media (max-width: 720px) {
+      .youtube-frame.floating {
+        width: min(340px, calc(100vw - 20px));
+      }
+    }
+
+    .youtube-frame iframe {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .cue-time {
+      display: inline-flex;
+      margin-right: 8px;
+      color: var(--accent2);
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .word-popover {
+      position: fixed;
+      z-index: 50;
+      width: min(360px, calc(100vw - 28px));
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fffdf8;
+      box-shadow: 0 18px 50px rgba(47, 33, 18, .22);
+      padding: 12px;
+      display: none;
+    }
+
+    .word-popover.visible { display: block; }
+
+    .word-popover-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .word-popover strong {
+      font-size: 22px;
+      letter-spacing: -.03em;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .notice {
+      margin-top: 12px;
+      border: 1px solid rgba(66, 107, 85, .2);
+      background: rgba(238, 245, 237, .76);
+      color: var(--muted);
+      border-radius: 18px;
+      padding: 12px;
+      line-height: 1.55;
+      font-size: 13px;
+    }
+
+    .side-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .tab {
+      background: #fffdf8;
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 54vh;
+      overflow: auto;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      background: #fffdf8;
+      border-radius: 18px;
+      padding: 12px;
+    }
+
+    .card strong { font-size: 17px; }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .empty {
+      border: 1px dashed var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      background: rgba(255,255,255,.35);
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 13px;
+      margin-left: auto;
+    }
+
+    .range {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      min-width: 190px;
+    }
+
+    .range input { padding: 0; }
+
+    .kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--soft);
+      border-radius: 6px;
+      padding: 1px 5px;
+    }
+
+    .definition-panel {
+      border-top: 1px solid var(--line);
+      background: rgba(255, 253, 248, .75);
+      padding: 14px 18px;
+    }
+
+    .definition-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .definition-word {
+      font-size: 25px;
+      font-weight: 850;
+      letter-spacing: -.03em;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--muted);
+      padding: 4px 8px;
+      font-size: 12px;
+      margin-right: 4px;
+      margin-top: 6px;
+    }
+
+    .def-list {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      line-height: 1.55;
+    }
+
+    .lang-select {
+      max-width: 160px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 data-i18n="appTitle">Deja Lite Reader</h1>
+      <div class="subtitle" data-i18n="subtitle">
+        A free local reading lab inspired by common language-reader workflows: article library, sentence audio, word status, definitions, context capture, and review. No account. No server. Your data lives in IndexedDB, with JSON backup.
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+      <select id="uiLangSelect" class="lang-select">
+        <option value="zh-Hans">简体中文</option>
+        <option value="zh-Hant">繁體中文</option>
+        <option value="en">English</option>
+      </select>
+      <div class="pill" data-i18n-html="keysHint">Keys: <span class="kbd">Space</span> play/stop · <span class="kbd">Left/Right</span> previous/next sentence</div>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="block">
+        <div class="grid-2">
+          <input id="sourceTitle" data-i18n-placeholder="titlePh" placeholder="Article title, e.g. NCE Lesson 1 / BBC Article" />
+          <input id="sourceUrl" data-i18n-placeholder="urlPh" placeholder="Source URL, optional" />
+        </div>
+        <div style="height:10px"></div>
+        <textarea id="textInput" data-i18n-placeholder="textPh" placeholder="Paste English text, transcript, or subtitles here. Click Build Reader, then click a sentence to hear it or a word to save it."></textarea>
+      </div>
+
+      <div class="toolbar">
+        <button id="buildBtn" data-i18n="build">Build Reader</button>
+        <button id="saveArticleBtn" class="orange" data-i18n="saveArticle">Save Article</button>
+        <label>
+          <input id="subtitleFile" type="file" accept=".srt,.lrc,.txt" hidden />
+          <span class="pill" style="cursor:pointer" data-i18n="importSubtitle">Import SRT/LRC</span>
+        </label>
+        <button id="newArticleBtn" class="secondary" data-i18n="newArticle">New</button>
+        <button id="sampleBtn" class="secondary" data-i18n="sample">Sample</button>
+        <select id="voiceSelect" style="max-width: 270px"></select>
+        <label class="range meta"><span data-i18n="rate">Rate</span> <input id="rateRange" type="range" min="0.55" max="1.45" step="0.05" value="0.85" /> <span id="rateText">0.85</span></label>
+        <span class="status" id="status">Loading database...</span>
+      </div>
+
+      <div class="block">
+        <div class="iphone-notice">
+          <strong>iPhone / 通用分享版</strong>
+          <div>这个版本适合手机直接使用：粘贴英文、手动导入 SRT/LRC、点词查词、收藏单词/短语/句子、系统语音朗读。YouTube 自动抓字幕和本地 helper 属于 Windows 桌面版功能，本版本已隐藏。</div>
+        </div>
+      </div>
+
+      <div class="block desktop-youtube-only">
+        <div class="video-panel">
+          <div>
+            <h2 data-i18n="youtubeMode">YouTube Point Reading</h2>
+            <div class="subtitle" data-i18n="youtubeHint">Paste a YouTube link, load the player, then import matching SRT/LRC subtitles. Click any subtitle line to jump and play that moment.</div>
+            <div style="height:10px"></div>
+            <div class="grid-2">
+              <input id="youtubeUrl" data-i18n-placeholder="youtubeUrlPh" placeholder="YouTube URL, e.g. https://www.youtube.com/watch?v=..." />
+              <input id="subtitleOffset" type="number" step="0.1" value="0" title="Subtitle offset in seconds" />
+            </div>
+            <div style="height:10px"></div>
+            <div class="toolbar" style="padding:0;border-top:0;background:transparent">
+              <button id="loadYoutubeBtn" class="orange mini" data-i18n="loadYoutube">Load YouTube</button>
+              <button id="checkYoutubeBtn" class="secondary mini" data-i18n="checkYoutube">Check Video</button>
+              <button id="fetchYoutubeSubsBtn" class="secondary mini" data-i18n="fetchYoutubeSubs">Fetch Subtitles</button>
+              <button id="pinVideoBtn" class="secondary mini" data-i18n="pinVideoOn">Pin Video: On</button>
+              <button id="clearYoutubeBtn" class="secondary mini" data-i18n="clearYoutube">Clear Video</button>
+              <span class="meta" data-i18n="offsetHint">Offset seconds: use + if subtitles appear early, - if late.</span>
+            </div>
+            <div id="youtubeStatus" class="notice" style="margin-top:10px" data-i18n="youtubeStatusIdle">Video status: not checked yet.</div>
+          </div>
+          <div>
+            <div id="youtubePlayer" class="youtube-frame">
+              <div class="empty" data-i18n="youtubeEmpty" style="height:100%;display:grid;place-items:center">No YouTube video loaded.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="definition-panel" id="definitionPanel">
+        <div class="definition-head">
+          <div>
+            <div class="definition-word" id="defWord" data-i18n="clickWord">Click a word</div>
+            <div class="meta" id="defMeta" data-i18n="defMeta">Definitions use the free dictionaryapi.dev endpoint when online; you can also type your own note.</div>
+          </div>
+          <button id="speakWordBtn" class="secondary mini" data-i18n="speakWord">Speak Word</button>
+        </div>
+        <div id="defContent" class="meta" style="margin-top:8px">No word selected yet.</div>
+        <div style="height:10px"></div>
+        <textarea id="zhMeaning" data-i18n-placeholder="zhMeaningPh" placeholder="Chinese meaning / bilingual dictionary note. You can edit this." style="min-height:58px"></textarea>
+        <div style="height:10px"></div>
+        <textarea id="wordNote" data-i18n-placeholder="notePh" placeholder="Your note / meaning / mnemonic. Saved with the word." style="min-height:74px"></textarea>
+        <div class="toolbar" style="padding: 12px 0 0; border-top: 0; background: transparent">
+          <button id="markLearningBtn" class="orange mini" data-i18n="saveLearning">Save as Learning</button>
+          <button id="markKnownBtn" class="mini" data-i18n="known">Known</button>
+          <button id="markIgnoreBtn" class="secondary mini" data-i18n="ignore">Ignore</button>
+          <button id="openDictBtn" class="secondary mini" data-i18n="openDict">Open Dictionary</button>
+          <button id="openBilingualBtn" class="secondary mini" data-i18n="openBilingual">Open Bilingual Dict</button>
+        </div>
+      </div>
+
+      <div class="block">
+        <div id="reader" class="reader">
+          <div class="reader-controls" id="readerControls">
+            <button id="prevBtn" class="secondary mini" data-i18n="previous">Previous</button>
+            <button id="playBtn" class="mini" data-i18n="readSentence">Read Sentence</button>
+            <button id="nextBtn" class="secondary mini" data-i18n="next">Next</button>
+            <button id="loopBtn" class="secondary mini">Loop: Off</button>
+            <button id="autoNextBtn" class="secondary mini" data-i18n="autoNextOff">Auto Next: Off</button>
+            <button id="translationToggleBtn" class="secondary mini" data-i18n="translationOff">Sentence CN: Off</button>
+            <button id="saveSentenceBtn" class="orange mini" data-i18n="saveSentence">Save Sentence</button>
+            <button id="savePhraseBtn" class="secondary mini" data-i18n="savePhrase">Save Phrase</button>
+            <button id="stopBtn" class="danger mini" data-i18n="stop">Stop</button>
+          </div>
+          <div id="sentencesHost">
+            <div class="empty" data-i18n="emptyReader">Paste text and build the reader, or open an article from the Article Library tab.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="block">
+        <div class="side-title">
+          <h2 data-i18n="library">Library</h2>
+          <div class="tabs">
+            <button class="tab active mini" data-tab="articles" data-i18n="articles">Articles</button>
+            <button class="tab mini" data-tab="words" data-i18n="words">Words</button>
+            <button class="tab mini" data-tab="phrases" data-i18n="phrases">Phrases</button>
+            <button class="tab mini" data-tab="sentences" data-i18n="sentences">Sentences</button>
+            <button class="tab mini" data-tab="dictionary" data-i18n="dictionary">Dictionary</button>
+            <button class="tab mini" data-tab="review" data-i18n="review">Review</button>
+          </div>
+        </div>
+
+        <input id="searchBox" data-i18n-placeholder="searchPh" placeholder="Search library" />
+        <div class="notice" id="storageNotice">
+          Storage: IndexedDB in this browser. Use Export JSON for backup to iCloud / OneDrive / Dropbox.
+        </div>
+        <div style="height:12px"></div>
+        <div id="library" class="list"></div>
+      </div>
+
+      <div class="toolbar">
+        <button id="exportBtn" class="secondary mini" data-i18n="exportJson">Export JSON</button>
+        <button id="saveAsFileBtn" class="secondary mini" data-i18n="saveBackup">Save Backup File</button>
+        <button id="saveToFileBtn" class="secondary mini" disabled data-i18n="writeBackup">Write Backup</button>
+        <label>
+          <input id="importFile" type="file" accept="application/json" hidden />
+          <span class="pill" style="cursor:pointer" data-i18n="importJson">Import JSON</span>
+        </label>
+        <label>
+          <input id="dictFile" type="file" accept=".csv,.tsv,.txt" hidden />
+          <span class="pill" style="cursor:pointer" data-i18n="importECDICT">Import ECDICT</span>
+        </label>
+        <button id="clearDictBtn" class="secondary mini" data-i18n="clearDict">Clear Dict</button>
+        <button id="wipeBtn" class="danger mini" data-i18n="wipe">Wipe</button>
+      </div>
+    </aside>
+  </main>
+
+  <div id="wordPopover" class="word-popover"></div>
+
+  <script>
+    const LOCAL_HTTP_URL = 'http://127.0.0.1:8787/deja-lite-reader.html';
+    if (false && location.protocol === 'file:') {
+      document.addEventListener('DOMContentLoaded', () => {
+        const warning = document.createElement('div');
+        warning.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;border:1px solid #d47c4f;border-radius:18px;background:#fff3df;color:#292620;box-shadow:0 14px 40px rgba(68,48,28,.22);padding:14px 16px;font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+        warning.innerHTML = `
+          <strong>YouTube 点读不能用 file:// 打开。</strong>
+          <div>正在尝试跳转到本地 HTTP 版本：<a href="${LOCAL_HTTP_URL}">${LOCAL_HTTP_URL}</a></div>
+          <div style="margin-top:6px;color:#766d60">如果跳转后打不开，请先双击 outputs 文件夹里的 <code>start_youtube_reader.bat</code>，再打开上面的链接。</div>
+        `;
+        document.body.appendChild(warning);
+        setTimeout(() => {
+          location.href = LOCAL_HTTP_URL;
+        }, 900);
+      });
+    }
+
+    const DB_NAME = 'deja-lite-reader-db';
+    const DB_VERSION = 3;
+    const LEGACY_KEY = 'deja-lite-reader-v1';
+    const UI_LANG_KEY = 'deja-lite-ui-lang';
+    const TRANSLATION_CACHE_KEY = 'deja-lite-sentence-translation-cache-v1';
+
+    const I18N = {
+      en: {
+        appTitle: 'Deja Lite Reader',
+        subtitle: 'A free local reading lab inspired by common language-reader workflows: article library, sentence audio, word status, definitions, context capture, and review. No account. No server. Your data lives in IndexedDB, with JSON backup.',
+        keysHint: 'Keys: <span class="kbd">Space</span> play/stop · <span class="kbd">Left/Right</span> previous/next sentence',
+        titlePh: 'Article title, e.g. NCE Lesson 1 / BBC Article',
+        urlPh: 'Source URL, optional',
+        textPh: 'Paste English text, transcript, or subtitles here. Click Build Reader, then click a sentence to hear it or a word to save it.',
+        build: 'Build Reader', saveArticle: 'Save Article', importSubtitle: 'Import SRT/LRC', newArticle: 'New', sample: 'Sample',
+        youtubeMode: 'YouTube Point Reading', youtubeHint: 'Paste a YouTube link, load the player, then import matching SRT/LRC subtitles. Click any subtitle line to jump and play that moment.',
+        youtubeUrlPh: 'YouTube URL, e.g. https://www.youtube.com/watch?v=...', loadYoutube: 'Load YouTube', checkYoutube: 'Check Video', fetchYoutubeSubs: 'Fetch Subtitles', pinVideoOn: 'Pin Video: On', pinVideoOff: 'Pin Video: Off', clearYoutube: 'Clear Video', offsetHint: 'Offset seconds: use + if subtitles appear early, - if late.', youtubeEmpty: 'No YouTube video loaded.', youtubeStatusIdle: 'Video status: not checked yet.',
+        rate: 'Rate', previous: 'Previous', readSentence: 'Read Sentence', next: 'Next', saveSentence: 'Save Sentence', savePhrase: 'Save Phrase', stop: 'Stop',
+        autoNextOn: 'Auto Next: On', autoNextOff: 'Auto Next: Off', translationOn: 'Sentence CN: On', translationOff: 'Sentence CN: Off',
+        clickWord: 'Click a word', defMeta: 'English definitions + editable Chinese meaning. No proprietary dictionary data is bundled.',
+        speakWord: 'Speak Word', zhMeaningPh: 'Chinese meaning / bilingual dictionary note. You can edit this.',
+        notePh: 'Your note / meaning / mnemonic. Saved with the word.',
+        saveLearning: 'Save as Learning', known: 'Known', ignore: 'Ignore', openDict: 'Open Dictionary', openBilingual: 'Open Bilingual Dict',
+        emptyReader: 'Paste text and build the reader, or open an article from the Article Library tab.',
+        library: 'Library', articles: 'Articles', words: 'Words', phrases: 'Phrases', sentences: 'Sentences', dictionary: 'Dictionary', review: 'Review', searchPh: 'Search library',
+        exportJson: 'Export JSON', saveBackup: 'Save Backup File', writeBackup: 'Write Backup', importJson: 'Import JSON', importECDICT: 'Import ECDICT', clearDict: 'Clear Dict', wipe: 'Wipe',
+        loopOn: 'Loop: On', loopOff: 'Loop: Off'
+      },
+      'zh-Hans': {
+        appTitle: 'Deja Lite Reader',
+        subtitle: '免费的本地英语有声阅读工具：文章库、逐句朗读、单词状态、英中释义、语境收藏和复习。无需账号、无需服务器，数据保存在浏览器 IndexedDB，可导出 JSON 备份。',
+        keysHint: '快捷键：<span class="kbd">Space</span> 播放/停止 · <span class="kbd">←/→</span> 上一句/下一句',
+        titlePh: '文章标题，例如：新概念 Lesson 1 / BBC Article',
+        urlPh: '来源链接，可选',
+        textPh: '把英文文章、字幕或对话粘贴到这里。点击“生成点读”，再点击句子朗读，点击单词收藏。',
+        build: '生成点读', saveArticle: '保存文章', importSubtitle: '导入 SRT/LRC', newArticle: '新建', sample: '示例',
+        rate: '语速', previous: '上一句', readSentence: '朗读当前句', next: '下一句', saveSentence: '收藏句子', stop: '停止',
+        autoNextOn: '自动下一句：开', autoNextOff: '自动下一句：关', translationOn: '整句中文：开', translationOff: '整句中文：关',
+        clickWord: '点击单词', defMeta: '英英释义 + 可编辑中文释义。不内置任何专有词典数据。',
+        speakWord: '朗读单词', zhMeaningPh: '中文释义 / 双语词典笔记，可自行编辑。',
+        notePh: '你的笔记 / 助记 / 用法说明，会随单词保存。',
+        saveLearning: '标为学习中', known: '已掌握', ignore: '忽略', openDict: '打开英英词典', openBilingual: '打开双语词典',
+        emptyReader: '粘贴文本并生成点读，或从右侧文章库打开文章。',
+        library: '语料库', articles: '文章', words: '单词', sentences: '句子', review: '复习', searchPh: '搜索语料库',
+        exportJson: '导出 JSON', saveBackup: '另存备份', writeBackup: '写入备份', importJson: '导入 JSON', wipe: '清空',
+        loopOn: '单句循环：开', loopOff: '单句循环：关'
+      },
+      'zh-Hant': {
+        appTitle: 'Deja Lite Reader',
+        subtitle: '免費的本地英語有聲閱讀工具：文章庫、逐句朗讀、單詞狀態、英中釋義、語境收藏和複習。無需帳號、無需伺服器，資料保存在瀏覽器 IndexedDB，可匯出 JSON 備份。',
+        keysHint: '快捷鍵：<span class="kbd">Space</span> 播放/停止 · <span class="kbd">←/→</span> 上一句/下一句',
+        titlePh: '文章標題，例如：新概念 Lesson 1 / BBC Article',
+        urlPh: '來源連結，可選',
+        textPh: '把英文文章、字幕或對話貼到這裡。點擊「生成點讀」，再點擊句子朗讀，點擊單詞收藏。',
+        build: '生成點讀', saveArticle: '儲存文章', importSubtitle: '匯入 SRT/LRC', newArticle: '新增', sample: '範例',
+        rate: '語速', previous: '上一句', readSentence: '朗讀目前句', next: '下一句', saveSentence: '收藏句子', stop: '停止',
+        autoNextOn: '自動下一句：開', autoNextOff: '自動下一句：關', translationOn: '整句中文：開', translationOff: '整句中文：關',
+        clickWord: '點擊單詞', defMeta: '英英釋義 + 可編輯中文釋義。不內建任何專有詞典資料。',
+        speakWord: '朗讀單詞', zhMeaningPh: '中文釋義 / 雙語詞典筆記，可自行編輯。',
+        notePh: '你的筆記 / 助記 / 用法說明，會隨單詞儲存。',
+        saveLearning: '標為學習中', known: '已掌握', ignore: '忽略', openDict: '開啟英英詞典', openBilingual: '開啟雙語詞典',
+        emptyReader: '貼上文本並生成點讀，或從右側文章庫開啟文章。',
+        library: '語料庫', articles: '文章', words: '單詞', sentences: '句子', review: '複習', searchPh: '搜尋語料庫',
+        exportJson: '匯出 JSON', saveBackup: '另存備份', writeBackup: '寫入備份', importJson: '匯入 JSON', wipe: '清空',
+        loopOn: '單句循環：開', loopOff: '單句循環：關'
+      }
+    };
+
+    Object.assign(I18N['zh-Hans'], {
+      savePhrase: '收藏短语',
+      phrases: '短语',
+      dictionary: '词典',
+      importECDICT: '导入 ECDICT',
+      clearDict: '清空词典',
+      youtubeMode: 'YouTube 点读',
+      youtubeHint: '粘贴 YouTube 链接，加载播放器，再导入匹配的 SRT/LRC 字幕。点击任意字幕行即可跳转播放。',
+      youtubeUrlPh: 'YouTube 链接，例如：https://www.youtube.com/watch?v=...',
+      loadYoutube: '加载 YouTube',
+      checkYoutube: '检查视频',
+      fetchYoutubeSubs: '抓取字幕',
+      pinVideoOn: '固定视频：开',
+      pinVideoOff: '固定视频：关',
+      clearYoutube: '清除视频',
+      offsetHint: '字幕偏移秒数：字幕早了用 +，字幕晚了用 -。',
+      youtubeEmpty: '还没有加载 YouTube 视频。',
+      youtubeStatusIdle: '视频状态：还没有检查。'
+    });
+    Object.assign(I18N['zh-Hant'], {
+      savePhrase: '收藏短語',
+      phrases: '短語',
+      dictionary: '詞典',
+      importECDICT: '匯入 ECDICT',
+      clearDict: '清空詞典',
+      youtubeMode: 'YouTube 點讀',
+      youtubeHint: '貼上 YouTube 連結，載入播放器，再匯入匹配的 SRT/LRC 字幕。點擊任意字幕行即可跳轉播放。',
+      youtubeUrlPh: 'YouTube 連結，例如：https://www.youtube.com/watch?v=...',
+      loadYoutube: '載入 YouTube',
+      checkYoutube: '檢查影片',
+      fetchYoutubeSubs: '抓取字幕',
+      pinVideoOn: '固定影片：開',
+      pinVideoOff: '固定影片：關',
+      clearYoutube: '清除影片',
+      offsetHint: '字幕偏移秒數：字幕早了用 +，字幕晚了用 -。',
+      youtubeEmpty: '尚未載入 YouTube 影片。',
+      youtubeStatusIdle: '影片狀態：尚未檢查。'
+    });
+
+    const state = {
+      db: null,
+      articles: [],
+      words: [],
+      phrases: [],
+      sentencesSaved: [],
+      dictionaryCount: 0,
+      currentArticleId: null,
+      sentences: [],
+      subtitleCues: [],
+      active: 0,
+      loop: false,
+      autoNext: false,
+      showTranslations: false,
+      translationCache: loadTranslationCache(),
+      tab: 'articles',
+      selectedWord: null,
+      selectedSentence: '',
+      currentUtterance: null,
+      voices: [],
+      fileHandle: null,
+      youtubePlayer: null,
+      youtubeVideoId: '',
+      youtubeApiReady: false,
+      youtubeTick: null,
+      videoSegmentMode: false,
+      pinVideo: true
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function loadTranslationCache() {
+      try {
+        return JSON.parse(localStorage.getItem(TRANSLATION_CACHE_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveTranslationCache() {
+      localStorage.setItem(TRANSLATION_CACHE_KEY, JSON.stringify(state.translationCache));
+    }
+
+    function currentLang() {
+      return localStorage.getItem(UI_LANG_KEY) || 'zh-Hans';
+    }
+
+    function t(key) {
+      const lang = currentLang();
+      return I18N[lang]?.[key] || I18N.en[key] || key;
+    }
+
+    function applyLanguage(lang = currentLang()) {
+      localStorage.setItem(UI_LANG_KEY, lang);
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => {
+        el.innerHTML = t(el.dataset.i18nHtml);
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        el.placeholder = t(el.dataset.i18nPlaceholder);
+      });
+      $('loopBtn').textContent = state.loop ? t('loopOn') : t('loopOff');
+      $('autoNextBtn').textContent = state.autoNext ? t('autoNextOn') : t('autoNextOff');
+      $('translationToggleBtn').textContent = state.showTranslations ? t('translationOn') : t('translationOff');
+      $('pinVideoBtn').textContent = state.pinVideo ? t('pinVideoOn') : t('pinVideoOff');
+    }
+
+    function uid() {
+      return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    function nowIso() {
+      return new Date().toISOString();
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[ch]));
+    }
+
+    function normalizeWord(w) {
+      return String(w || '').trim().replace(/^'+|'+$/g, '').toLowerCase();
+    }
+
+    function sentenceSplit(text) {
+      return (text || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .match(/[^.!?]+[.!?"]*|.+$/g)?.map(s => s.trim()).filter(Boolean) || [];
+    }
+
+    function parseTimeToSeconds(value) {
+      const clean = String(value || '').trim().replace(',', '.');
+      const parts = clean.split(':').map(Number);
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return Number(clean) || 0;
+    }
+
+    function formatTime(seconds) {
+      const total = Math.max(0, Number(seconds) || 0);
+      const m = Math.floor(total / 60);
+      const s = Math.floor(total % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function normalizeCues(cues) {
+      return (cues || [])
+        .map((cue, index) => ({
+          index,
+          start: Number(cue.start ?? 0),
+          end: cue.end == null ? null : Number(cue.end),
+          text: String(cue.text || '').trim()
+        }))
+        .filter(cue => cue.text && Number.isFinite(cue.start))
+        .sort((a, b) => a.start - b.start)
+        .map((cue, index, all) => ({
+          ...cue,
+          index,
+          end: Number.isFinite(cue.end) && cue.end > cue.start ? cue.end : (all[index + 1]?.start ?? cue.start + 4)
+        }));
+    }
+
+    function parseSubtitleText(raw, filename = 'subtitle') {
+      const text = raw.replace(/\r/g, '').trim();
+      const isLrc = /\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/.test(text);
+      const isSrt = /-->\s*\d{1,2}:\d{2}:\d{2}/.test(text);
+
+      if (isLrc) {
+        const cues = [];
+        text.split('\n').forEach(line => {
+          const matches = [...line.matchAll(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g)];
+          const clean = line.replace(/\[[^\]]+\]/g, '').trim();
+          if (!clean) return;
+          matches.forEach(m => {
+            cues.push({ start: Number(m[1]) * 60 + Number(m[2]) + Number(`0.${m[3] || 0}`), text: clean });
+          });
+        });
+        const normalized = normalizeCues(cues);
+        return { title: filename.replace(/\.[^.]+$/, ''), text: normalized.map(c => c.text).join('\n'), cues: normalized };
+      }
+
+      if (isSrt) {
+        const blocks = text.split(/\n\s*\n/);
+        const cues = blocks.map(block => {
+          const lines = block.split('\n').filter(Boolean);
+          const timeLineIndex = lines.findIndex(l => l.includes('-->'));
+          if (timeLineIndex < 0) return null;
+          const body = lines.slice(timeLineIndex + 1).join(' ').replace(/<[^>]+>/g, '').trim();
+          if (!body) return null;
+          const [startRaw, endRaw] = lines[timeLineIndex].split('-->').map(x => x.trim().split(/\s+/)[0]);
+          return { start: parseTimeToSeconds(startRaw), end: parseTimeToSeconds(endRaw), time: lines[timeLineIndex], text: body };
+        }).filter(Boolean);
+        const normalized = normalizeCues(cues);
+        return { title: filename.replace(/\.[^.]+$/, ''), text: normalized.map(c => c.text).join('\n'), cues: normalized };
+      }
+
+      return { title: filename.replace(/\.[^.]+$/, ''), text, cues: [] };
+    }
+
+    function openDb() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains('articles')) {
+            const articles = db.createObjectStore('articles', { keyPath: 'id' });
+            articles.createIndex('updatedAt', 'updatedAt');
+          }
+          if (!db.objectStoreNames.contains('words')) {
+            const words = db.createObjectStore('words', { keyPath: 'id' });
+            words.createIndex('normalized', 'normalized', { unique: true });
+            words.createIndex('status', 'status');
+          }
+          if (!db.objectStoreNames.contains('sentences')) {
+            const sentences = db.createObjectStore('sentences', { keyPath: 'id' });
+            sentences.createIndex('articleId', 'articleId');
+          }
+          if (!db.objectStoreNames.contains('phrases')) {
+            const phrases = db.createObjectStore('phrases', { keyPath: 'id' });
+            phrases.createIndex('normalized', 'normalized', { unique: true });
+            phrases.createIndex('updatedAt', 'updatedAt');
+          }
+          if (!db.objectStoreNames.contains('dictionary')) {
+            const dictionary = db.createObjectStore('dictionary', { keyPath: 'normalized' });
+            dictionary.createIndex('word', 'word');
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function tx(storeName, mode = 'readonly') {
+      return state.db.transaction(storeName, mode).objectStore(storeName);
+    }
+
+    function getAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const req = tx(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function getItem(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const req = tx(storeName).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function countStore(storeName) {
+      return new Promise((resolve, reject) => {
+        const req = tx(storeName).count();
+        req.onsuccess = () => resolve(req.result || 0);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function put(storeName, item) {
+      return new Promise((resolve, reject) => {
+        const req = tx(storeName, 'readwrite').put(item);
+        req.onsuccess = () => resolve(item);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function del(storeName, id) {
+      return new Promise((resolve, reject) => {
+        const req = tx(storeName, 'readwrite').delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function clearStore(storeName) {
+      return new Promise((resolve, reject) => {
+        const req = tx(storeName, 'readwrite').clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadAll() {
+      state.articles = (await getAll('articles')).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+      state.words = (await getAll('words')).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+      state.phrases = (await getAll('phrases')).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+      state.sentencesSaved = (await getAll('sentences')).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      state.dictionaryCount = await countStore('dictionary');
+      renderLibrary();
+      markReader();
+      updateStats();
+    }
+
+    async function migrateLegacy() {
+      const raw = localStorage.getItem(LEGACY_KEY);
+      if (!raw) return;
+      try {
+        const old = JSON.parse(raw);
+        for (const w of old.words || []) {
+          const normalized = normalizeWord(w.word);
+          if (!normalized) continue;
+          await put('words', {
+            id: w.id || uid(),
+            word: w.word,
+            normalized,
+            status: 'learning',
+            note: '',
+            zhMeaning: '',
+            definitions: [],
+            contexts: w.contexts || [],
+            createdAt: w.createdAt || nowIso(),
+            updatedAt: w.updatedAt || nowIso(),
+            review: w.review || { due: nowIso(), interval: 0 }
+          });
+        }
+        for (const s of old.sentences || []) {
+          await put('sentences', { id: s.id || uid(), text: s.text, title: s.title || '', url: s.url || '', createdAt: s.createdAt || nowIso(), review: s.review || { due: nowIso(), interval: 0 } });
+        }
+        localStorage.setItem(`${LEGACY_KEY}-migrated`, nowIso());
+        localStorage.removeItem(LEGACY_KEY);
+      } catch {}
+    }
+
+    function updateStats() {
+      const known = state.words.filter(w => w.status === 'known').length;
+      const learning = state.words.filter(w => w.status === 'learning').length;
+      $('storageNotice').textContent = `Storage: IndexedDB. Articles ${state.articles.length} · Learning words ${learning} · Known words ${known} · Phrases ${state.phrases.length} · Saved sentences ${state.sentencesSaved.length} · ECDICT entries ${state.dictionaryCount}. Export JSON regularly for backup.`;
+    }
+
+    function tokenize(sentence) {
+      return sentence.split(/(\b[A-Za-z][A-Za-z'-]*\b)/g).map(part => {
+        if (/^[A-Za-z][A-Za-z'-]*$/.test(part)) {
+          const norm = normalizeWord(part);
+          const saved = state.words.find(w => w.normalized === norm);
+          const cls = saved ? ` saved-${saved.status}` : '';
+          return `<span class="word${cls}" data-word="${escapeHtml(part)}">${escapeHtml(part)}</span>`;
+        }
+        return escapeHtml(part);
+      }).join('');
+    }
+
+    function renderReader() {
+      const reader = $('sentencesHost');
+      if (!state.sentences.length) {
+        reader.innerHTML = '<div class="empty">Paste text and build the reader, or open an article from the Article Library tab.</div>';
+        return;
+      }
+      reader.innerHTML = state.sentences.map((s, i) => `
+        <div class="sentence ${i === state.active ? 'active' : ''}" data-index="${i}">
+          ${state.subtitleCues[i] ? `<span class="cue-time">${formatTime(state.subtitleCues[i].start)}</span>` : ''}
+          ${tokenize(s)}
+          ${state.showTranslations ? `<div class="translation" data-translation-index="${i}">${escapeHtml(state.translationCache[s] || (i === state.active ? 'Translating...' : 'Click this sentence to load translation.'))}</div>` : ''}
+        </div>
+      `).join('');
+      markReader();
+      const activeEl = reader.querySelector('.sentence.active');
+      if (activeEl) activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    function markReader() {
+      const savedSentences = new Set(state.sentencesSaved.map(x => x.text));
+      document.querySelectorAll('.sentence').forEach(el => {
+        const i = Number(el.dataset.index);
+        el.classList.toggle('saved', savedSentences.has(state.sentences[i]));
+      });
+    }
+
+    function setActive(index, options = {}) {
+      if (!state.sentences.length) return;
+      state.active = Math.max(0, Math.min(index, state.sentences.length - 1));
+      state.selectedSentence = state.sentences[state.active];
+      renderReader();
+      $('status').textContent = `Sentence ${state.active + 1} / ${state.sentences.length}`;
+      if (state.showTranslations) ensureSentenceTranslation(state.selectedSentence);
+      if (options.seekVideo) playCurrentCue();
+    }
+
+    async function translateSentence(sentence) {
+      if (!sentence) return '';
+      if (state.translationCache[sentence]) return state.translationCache[sentence];
+      try {
+        const langPair = currentLang() === 'zh-Hant' ? 'en|zh-TW' : 'en|zh-CN';
+        const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(sentence)}&langpair=${encodeURIComponent(langPair)}`);
+        if (!response.ok) throw new Error('translation failed');
+        const json = await response.json();
+        const translated = json.responseData?.translatedText || '';
+        if (translated) {
+          state.translationCache[sentence] = translated;
+          saveTranslationCache();
+        }
+        return translated;
+      } catch {
+        return '';
+      }
+    }
+
+    async function ensureSentenceTranslation(sentence) {
+      if (!sentence || state.translationCache[sentence]) return;
+      const translated = await translateSentence(sentence);
+      const idx = state.sentences.indexOf(sentence);
+      const el = document.querySelector(`[data-translation-index="${idx}"]`);
+      if (el) el.textContent = translated || 'Translation unavailable. Try again later.';
+    }
+
+    function getSelectedVoice() {
+      return state.voices.find(v => v.name === $('voiceSelect').value) || null;
+    }
+
+    function speak(text, onEnd) {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const voice = getSelectedVoice();
+      if (voice) u.voice = voice;
+      u.rate = Number($('rateRange').value);
+      u.pitch = 1;
+      u.onend = () => { state.currentUtterance = null; if (onEnd) onEnd(); };
+      u.onerror = () => { state.currentUtterance = null; $('status').textContent = 'Speech failed. Try another system voice.'; };
+      state.currentUtterance = u;
+      speechSynthesis.speak(u);
+    }
+
+    function extractYouTubeId(input) {
+      const raw = String(input || '').trim();
+      if (/^[A-Za-z0-9_-]{11}$/.test(raw)) return raw;
+      try {
+        const url = new URL(raw);
+        if (url.hostname.includes('youtu.be')) return url.pathname.split('/').filter(Boolean)[0] || '';
+        if (url.searchParams.get('v')) return url.searchParams.get('v');
+        const parts = url.pathname.split('/').filter(Boolean);
+        const embedIndex = parts.findIndex(p => ['embed', 'shorts', 'live'].includes(p));
+        if (embedIndex >= 0) return parts[embedIndex + 1] || '';
+      } catch {}
+      const match = raw.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+      return match?.[1] || '';
+    }
+
+    function loadYouTubeApi() {
+      if (window.YT?.Player) return Promise.resolve();
+      if (state.youtubeApiReady) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const previous = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          state.youtubeApiReady = true;
+          if (typeof previous === 'function') previous();
+          resolve();
+        };
+        if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+          const script = document.createElement('script');
+          script.src = 'https://www.youtube.com/iframe_api';
+          script.onerror = () => reject(new Error('YouTube API failed to load'));
+          document.head.appendChild(script);
+        }
+        setTimeout(() => {
+          if (window.YT?.Player) resolve();
+        }, 1500);
+        setTimeout(() => {
+          if (!window.YT?.Player) reject(new Error('YouTube API timed out'));
+        }, 9000);
+      });
+    }
+
+    async function loadYouTubeVideo() {
+      const button = $('loadYoutubeBtn');
+      const oldText = button.textContent;
+      try {
+        const videoId = extractYouTubeId($('youtubeUrl').value);
+        if (!videoId) { $('status').textContent = 'Paste a valid YouTube URL or video ID.'; return; }
+        button.disabled = true;
+        button.textContent = 'Loading...';
+        $('status').textContent = 'Loading YouTube player...';
+        await loadYouTubeApi();
+        state.youtubeVideoId = videoId;
+        state.videoSegmentMode = false;
+        if (state.youtubePlayer?.destroy) state.youtubePlayer.destroy();
+        $('youtubePlayer').innerHTML = '<div id="youtubeIframeHost"></div>';
+        const playerVars = { playsinline: 1, rel: 0, modestbranding: 1 };
+        if (location.origin && location.origin !== 'null') playerVars.origin = location.origin;
+        state.youtubePlayer = new YT.Player('youtubeIframeHost', {
+          width: '100%',
+          height: '100%',
+          videoId,
+          playerVars,
+          events: {
+            onReady: () => {
+              startYouTubeTicker();
+              updateVideoFloat();
+              $('status').textContent = `YouTube loaded. Import matching SRT/LRC, then click a subtitle line.`;
+              $('youtubeStatus').textContent = 'Embed/playback status: loaded. If the video plays normally, embedding is allowed. Use Check Video or Fetch Subtitles for subtitle status.';
+            },
+            onError: handleYouTubeError
+          }
+        });
+      } catch (e) {
+        $('status').textContent = 'YouTube player failed to load. Check network, ad blockers, or try running the HTML from localhost.';
+      } finally {
+        button.disabled = false;
+        button.textContent = oldText || t('loadYoutube');
+      }
+    }
+
+    function clearYouTubeVideo() {
+      if (state.youtubePlayer?.destroy) state.youtubePlayer.destroy();
+      state.youtubePlayer = null;
+      state.youtubeVideoId = '';
+      state.videoSegmentMode = false;
+      if (state.youtubeTick) clearInterval(state.youtubeTick);
+      state.youtubeTick = null;
+      $('youtubePlayer').innerHTML = '<div class="empty" style="height:100%;display:grid;place-items:center">No YouTube video loaded.</div>';
+      $('youtubePlayer').classList.remove('floating');
+      $('status').textContent = 'YouTube video cleared.';
+    }
+
+    function updateVideoFloat() {
+      const player = $('youtubePlayer');
+      if (!player) return;
+      const hasVideo = Boolean(state.youtubePlayer || state.youtubeVideoId);
+      if (!state.pinVideo || !hasVideo) {
+        player.classList.remove('floating');
+        return;
+      }
+      player.classList.add('floating');
+    }
+
+    function togglePinVideo() {
+      state.pinVideo = !state.pinVideo;
+      $('pinVideoBtn').textContent = state.pinVideo ? t('pinVideoOn') : t('pinVideoOff');
+      $('pinVideoBtn').classList.toggle('orange', state.pinVideo);
+      updateVideoFloat();
+    }
+
+    async function fetchYouTubeSubtitles() {
+      const url = $('youtubeUrl').value.trim();
+      const videoId = extractYouTubeId(url);
+      if (!videoId) { $('status').textContent = 'Paste a valid YouTube URL first.'; return; }
+      const button = $('fetchYoutubeSubsBtn');
+      const oldText = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Fetching...';
+      $('status').textContent = 'Fetching subtitles from local helper... please wait.';
+      try {
+        const endpoint = `http://127.0.0.1:8788/subtitles?lang=${encodeURIComponent('en')}&url=${encodeURIComponent(url || videoId)}`;
+        const response = await fetch(endpoint);
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || 'Subtitle helper failed.');
+        const cues = normalizeCues(data.cues || []);
+        if (!cues.length) throw new Error('No timed subtitle cues returned.');
+        state.subtitleCues = cues;
+        state.sentences = cues.map(c => c.text);
+        state.active = 0;
+        state.selectedSentence = state.sentences[0] || '';
+        $('sourceTitle').value = data.title || `YouTube ${videoId}`;
+        $('sourceUrl').value = `youtube:${videoId}`;
+        $('textInput').value = data.text || state.sentences.join('\n');
+        state.youtubeVideoId = videoId;
+        renderReader();
+        updateVideoFloat();
+        $('status').textContent = `Fetched ${cues.length} subtitle lines.`;
+        $('youtubeStatus').textContent = `Subtitle status: fetched ${cues.length} timed lines. Embed/playback status depends on whether Load YouTube plays without an error.`;
+      } catch (e) {
+        const message = `Subtitle fetch failed. Start youtube_subtitle_helper.py first, or try another video. ${e.message || ''}`;
+        $('status').textContent = message;
+        $('youtubeStatus').textContent = `Subtitle status: failed. ${e.message || ''}`;
+      } finally {
+        button.disabled = false;
+        button.textContent = oldText || t('fetchYoutubeSubs');
+      }
+    }
+
+    function summarizeSubtitleStatus(data) {
+      const manual = data.has_english_manual ? 'English manual subtitles: yes' : 'English manual subtitles: no';
+      const auto = data.has_english_auto ? 'English auto subtitles: yes' : 'English auto subtitles: no';
+      const allManual = (data.manual_languages || []).slice(0, 8).map(x => x.lang).join(', ') || 'none';
+      const allAuto = (data.auto_languages || []).slice(0, 8).map(x => x.lang).join(', ') || 'none';
+      const fetchable = data.has_english_manual || data.has_english_auto;
+      return [
+        `Subtitle status: ${fetchable ? 'fetchable' : 'no English subtitles found'}.`,
+        manual,
+        auto,
+        `Manual langs: ${allManual}.`,
+        `Auto langs: ${allAuto}.`,
+        'Embed/playback status: click Load YouTube to test; subtitles and embed playback are separate permissions.'
+      ].join(' ');
+    }
+
+    async function checkYouTubeVideo() {
+      const url = $('youtubeUrl').value.trim();
+      const videoId = extractYouTubeId(url);
+      if (!videoId) { $('youtubeStatus').textContent = 'Video status: paste a valid YouTube URL first.'; return; }
+      const button = $('checkYoutubeBtn');
+      const oldText = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Checking...';
+      $('youtubeStatus').textContent = 'Video status: checking subtitle availability...';
+      try {
+        const endpoint = `http://127.0.0.1:8788/status?url=${encodeURIComponent(url || videoId)}`;
+        const response = await fetch(endpoint);
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || 'Status helper failed.');
+        $('youtubeStatus').textContent = summarizeSubtitleStatus(data);
+        $('sourceTitle').value = data.title || $('sourceTitle').value;
+      } catch (e) {
+        $('youtubeStatus').textContent = `Video status: could not check subtitles. Start youtube_subtitle_helper.py first. ${e.message || ''}`;
+      } finally {
+        button.disabled = false;
+        button.textContent = oldText || t('checkYoutube');
+      }
+    }
+
+    function currentOffset() {
+      return Number($('subtitleOffset')?.value || 0) || 0;
+    }
+
+    function playCurrentCue() {
+      const cue = state.subtitleCues[state.active];
+      if (!state.youtubePlayer || !cue) {
+        speakCurrentTts();
+        return;
+      }
+      updateVideoFloat();
+      speechSynthesis.cancel();
+      state.videoSegmentMode = true;
+      const start = Math.max(0, cue.start + currentOffset());
+      state.youtubePlayer.seekTo(start, true);
+      state.youtubePlayer.playVideo();
+      $('status').textContent = `Playing subtitle ${state.active + 1} / ${state.subtitleCues.length}`;
+    }
+
+    function startYouTubeTicker() {
+      if (state.youtubeTick) clearInterval(state.youtubeTick);
+      state.youtubeTick = setInterval(() => {
+        if (!state.youtubePlayer || !state.subtitleCues.length || typeof state.youtubePlayer.getCurrentTime !== 'function') return;
+        const time = state.youtubePlayer.getCurrentTime() - currentOffset();
+        const activeCue = state.subtitleCues.findIndex(cue => time >= cue.start && time < cue.end);
+        if (activeCue >= 0 && activeCue !== state.active) {
+          setActive(activeCue);
+        }
+        const cue = state.subtitleCues[state.active];
+        if (!state.videoSegmentMode || !cue) return;
+        if (time >= cue.end - 0.04) {
+          if (state.loop) {
+            state.youtubePlayer.seekTo(Math.max(0, cue.start + currentOffset()), true);
+            state.youtubePlayer.playVideo();
+          } else if (state.autoNext && state.active < state.subtitleCues.length - 1) {
+            setActive(state.active + 1);
+            playCurrentCue();
+          } else {
+            state.youtubePlayer.pauseVideo();
+            state.videoSegmentMode = false;
+            $('status').textContent = 'Subtitle segment done.';
+          }
+        }
+      }, 240);
+    }
+
+    function handleYouTubeError(event) {
+      const code = event?.data;
+      const messages = {
+        2: 'Invalid YouTube video ID.',
+        5: 'This video cannot be played in the HTML5 embedded player.',
+        100: 'This video was removed, private, or not found.',
+        101: 'This video owner does not allow playback in embedded players. Use another video.',
+        150: 'This video owner does not allow playback in embedded players. Use another video.',
+        153: 'YouTube needs a valid HTTP Referer/origin. Open this page through localhost, not file://.'
+      };
+      const message = `YouTube error ${code}: ${messages[code] || 'This video cannot be embedded or played here.'}`;
+      $('status').textContent = message;
+      $('youtubeStatus').textContent = `Embed/playback status: ${message} Subtitle status may still be fetchable.`;
+    }
+
+    function speakCurrentTts() {
+      if (!state.sentences.length) return;
+      speak(state.sentences[state.active], () => {
+        $('status').textContent = state.loop ? 'Looping...' : 'Done.';
+        if (state.loop) setTimeout(speakCurrentTts, 420);
+        else if (state.autoNext && state.active < state.sentences.length - 1) {
+          setActive(state.active + 1);
+          setTimeout(speakCurrentTts, 320);
+        }
+      });
+    }
+
+    function speakCurrent() {
+      if (state.youtubePlayer && state.subtitleCues.length) playCurrentCue();
+      else speakCurrentTts();
+    }
+
+    async function saveArticle() {
+      const title = $('sourceTitle').value.trim() || 'Untitled Article';
+      const text = $('textInput').value.trim();
+      if (!text) { $('status').textContent = 'Nothing to save.'; return; }
+      const existing = state.currentArticleId ? state.articles.find(a => a.id === state.currentArticleId) : null;
+      const article = {
+        id: existing?.id || uid(),
+        title,
+        url: $('sourceUrl').value.trim(),
+        text,
+        subtitleCues: state.subtitleCues || [],
+        youtubeVideoId: state.youtubeVideoId || '',
+        subtitleOffset: currentOffset(),
+        createdAt: existing?.createdAt || nowIso(),
+        updatedAt: nowIso(),
+        sentenceCount: sentenceSplit(text).length,
+        lastPosition: state.active || 0
+      };
+      await put('articles', article);
+      state.currentArticleId = article.id;
+      await loadAll();
+      $('status').textContent = `Saved article: ${title}`;
+    }
+
+    function loadArticle(article) {
+      state.currentArticleId = article.id;
+      $('sourceTitle').value = article.title || '';
+      $('sourceUrl').value = article.url || '';
+      $('textInput').value = article.text || '';
+      state.subtitleCues = normalizeCues(article.subtitleCues || []);
+      state.sentences = state.subtitleCues.length ? state.subtitleCues.map(c => c.text) : sentenceSplit(article.text || '');
+      if (article.youtubeVideoId) {
+        $('youtubeUrl').value = `https://www.youtube.com/watch?v=${article.youtubeVideoId}`;
+        $('subtitleOffset').value = article.subtitleOffset || 0;
+      }
+      state.active = Math.min(article.lastPosition || 0, Math.max(0, state.sentences.length - 1));
+      state.selectedSentence = state.sentences[state.active] || '';
+      renderReader();
+      updateVideoFloat();
+      $('status').textContent = `Opened: ${article.title}`;
+      state.tab = 'articles';
+    }
+
+    async function saveArticlePosition() {
+      if (!state.currentArticleId) return;
+      const article = state.articles.find(a => a.id === state.currentArticleId);
+      if (!article) return;
+      article.lastPosition = state.active;
+      article.updatedAt = nowIso();
+      await put('articles', article);
+    }
+
+    function contextPayload(sentence) {
+      return {
+        sentence,
+        articleId: state.currentArticleId,
+        title: $('sourceTitle').value.trim(),
+        url: $('sourceUrl').value.trim(),
+        savedAt: nowIso()
+      };
+    }
+
+    async function fetchDefinitions(word) {
+      try {
+        const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+        if (!response.ok) throw new Error('No definition found.');
+        const json = await response.json();
+        return (json[0]?.meanings || []).slice(0, 4).map(m => ({
+          partOfSpeech: m.partOfSpeech,
+          definitions: (m.definitions || []).slice(0, 3).map(d => d.definition)
+        }));
+      } catch {
+        return [];
+      }
+    }
+
+    async function fetchChineseMeaning(word) {
+      try {
+        const langPair = currentLang() === 'zh-Hant' ? 'en|zh-TW' : 'en|zh-CN';
+        const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=${encodeURIComponent(langPair)}`);
+        if (!response.ok) throw new Error('No translation.');
+        const json = await response.json();
+        return json.responseData?.translatedText || '';
+      } catch {
+        return '';
+      }
+    }
+
+    function dictToDefinitions(entry) {
+      if (!entry?.definition) return [];
+      const lines = String(entry.definition).split(/\\n|\n/).map(x => x.trim()).filter(Boolean);
+      return lines.length ? [{
+        partOfSpeech: entry.pos || 'ECDICT',
+        definitions: lines.slice(0, 8)
+      }] : [];
+    }
+
+    async function lookupLocalDict(word) {
+      const normalized = normalizeWord(word);
+      if (!normalized) return null;
+      return getItem('dictionary', normalized);
+    }
+
+    function parseDelimitedRecords(text, delimiter = ',') {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (ch === '"') {
+          if (quoted && next === '"') {
+            field += '"';
+            i++;
+          } else {
+            quoted = !quoted;
+          }
+        } else if (ch === delimiter && !quoted) {
+          row.push(field);
+          field = '';
+        } else if ((ch === '\n' || ch === '\r') && !quoted) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(field);
+          if (row.some(x => String(x).trim())) rows.push(row);
+          row = [];
+          field = '';
+        } else {
+          field += ch;
+        }
+      }
+      row.push(field);
+      if (row.some(x => String(x).trim())) rows.push(row);
+      return rows;
+    }
+
+    async function importEcdict(file) {
+      const text = await file.text();
+      const delimiter = file.name.toLowerCase().endsWith('.tsv') ? '\t' : ',';
+      $('status').textContent = 'Parsing ECDICT file... large CSV files can take a while.';
+      await new Promise(resolve => setTimeout(resolve, 30));
+      const rows = parseDelimitedRecords(text.replace(/^\uFEFF/, ''), delimiter);
+      if (rows.length < 2) { $('status').textContent = 'No dictionary rows found.'; return; }
+
+      const header = rows[0].map(h => h.trim().toLowerCase());
+      const col = (name) => header.indexOf(name);
+      const wordIdx = col('word');
+      if (wordIdx < 0) { $('status').textContent = 'ECDICT import failed: missing "word" column.'; return; }
+      const indexes = {
+        phonetic: col('phonetic'),
+        definition: col('definition'),
+        translation: col('translation'),
+        pos: col('pos'),
+        collins: col('collins'),
+        oxford: col('oxford'),
+        tag: col('tag'),
+        bnc: col('bnc'),
+        frq: col('frq'),
+        exchange: col('exchange')
+      };
+
+      let imported = 0;
+      const chunkSize = 800;
+      for (let start = 1; start < rows.length; start += chunkSize) {
+        await new Promise((resolve, reject) => {
+          const transaction = state.db.transaction('dictionary', 'readwrite');
+          const store = transaction.objectStore('dictionary');
+          for (const row of rows.slice(start, start + chunkSize)) {
+            const word = (row[wordIdx] || '').trim();
+            const normalized = normalizeWord(word);
+            if (!normalized) continue;
+            const entry = { normalized, word };
+            Object.entries(indexes).forEach(([key, idx]) => {
+              if (idx >= 0) entry[key] = row[idx] || '';
+            });
+            entry.importedAt = nowIso();
+            store.put(entry);
+            imported++;
+          }
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error);
+        });
+        $('status').textContent = `Importing ECDICT... ${Math.min(start + chunkSize - 1, rows.length - 1)} / ${rows.length - 1}`;
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      await loadAll();
+      $('status').textContent = `ECDICT import complete: ${imported} entries.`;
+    }
+
+    function renderDefinition(wordObj, defs = []) {
+      if (!wordObj && !state.selectedWord) {
+        $('defWord').textContent = 'Click a word';
+        $('defContent').textContent = 'No word selected yet.';
+        return;
+      }
+      const word = wordObj?.word || state.selectedWord;
+      $('defWord').textContent = wordObj?.phonetic ? `${word} /${wordObj.phonetic}/` : word;
+      $('wordNote').value = wordObj?.note || '';
+      $('zhMeaning').value = wordObj?.zhMeaning || '';
+      const definitions = wordObj?.definitions?.length ? wordObj.definitions : defs;
+      const extra = wordObj?.dictMeta ? `<div class="meta">${escapeHtml(wordObj.dictMeta)}</div>` : '';
+      if (!definitions.length) {
+        $('defContent').innerHTML = `${extra}<span class="meta">No local definition yet. You can save your own note, or open an external dictionary.</span>`;
+        renderWordPopover(wordObj || { word, definitions: [] });
+        return;
+      }
+      $('defContent').innerHTML = extra + definitions.map(m => `
+        <div><span class="tag">${escapeHtml(m.partOfSpeech || 'meaning')}</span></div>
+        <ol class="def-list">${(m.definitions || []).map(d => `<li>${escapeHtml(d)}</li>`).join('')}</ol>
+      `).join('');
+      renderWordPopover(wordObj || { word, definitions });
+    }
+
+    function renderWordPopover(wordObj) {
+      const pop = $('wordPopover');
+      if (!state.selectedWord || !wordObj) return;
+      const defs = wordObj.definitions || [];
+      const firstDef = defs[0]?.definitions?.[0] || 'No English definition yet.';
+      const zh = wordObj.zhMeaning || $('zhMeaning')?.value || '';
+      pop.innerHTML = `
+        <div class="word-popover-title">
+          <strong>${escapeHtml(wordObj.word || state.selectedWord)}</strong>
+          <button class="secondary mini" id="closePopoverBtn">×</button>
+        </div>
+        ${zh ? `<div class="meta" style="margin-bottom:6px">${escapeHtml(zh)}</div>` : ''}
+        <div class="meta">${escapeHtml(firstDef)}</div>
+        <div class="card-actions">
+          <button class="mini secondary" id="popoverSpeakBtn">Speak</button>
+          <button class="mini orange" id="popoverLearningBtn">Learning</button>
+          <button class="mini" id="popoverKnownBtn">Known</button>
+        </div>
+      `;
+      pop.querySelector('#closePopoverBtn').addEventListener('click', () => pop.classList.remove('visible'));
+      pop.querySelector('#popoverSpeakBtn').addEventListener('click', () => speak(state.selectedWord));
+      pop.querySelector('#popoverLearningBtn').addEventListener('click', () => saveWordStatus('learning'));
+      pop.querySelector('#popoverKnownBtn').addEventListener('click', () => saveWordStatus('known'));
+    }
+
+    function positionWordPopover(event) {
+      const pop = $('wordPopover');
+      const margin = 14;
+      const x = Math.min(event.clientX + 14, window.innerWidth - 374);
+      const y = Math.min(event.clientY + 14, window.innerHeight - 220);
+      pop.style.left = `${Math.max(margin, x)}px`;
+      pop.style.top = `${Math.max(margin, y)}px`;
+      pop.classList.add('visible');
+    }
+
+    async function selectWord(rawWord, event) {
+      const normalized = normalizeWord(rawWord);
+      state.selectedWord = rawWord;
+      state.selectedSentence = state.sentences[state.active] || '';
+      const wordObj = state.words.find(w => w.normalized === normalized);
+      $('defWord').textContent = rawWord;
+      $('defContent').textContent = 'Looking up definition...';
+      $('wordNote').value = wordObj?.note || '';
+      $('zhMeaning').value = wordObj?.zhMeaning || '';
+      const localDict = await lookupLocalDict(normalized);
+      const localDefs = dictToDefinitions(localDict);
+      const defs = wordObj?.definitions?.length ? wordObj.definitions : (localDefs.length ? localDefs : await fetchDefinitions(normalized));
+      const zhMeaning = wordObj?.zhMeaning || localDict?.translation || await fetchChineseMeaning(normalized);
+      const dictMeta = localDict ? ['ECDICT offline', localDict.tag, localDict.exchange ? `forms: ${localDict.exchange}` : ''].filter(Boolean).join(' · ') : '';
+      renderDefinition(wordObj || { word: rawWord, phonetic: localDict?.phonetic || '', definitions: defs, note: '', zhMeaning, dictMeta }, defs);
+      if (event) positionWordPopover(event);
+    }
+
+    async function saveWordStatus(status) {
+      if (!state.selectedWord) return;
+      const normalized = normalizeWord(state.selectedWord);
+      let word = state.words.find(w => w.normalized === normalized);
+      const localDict = await lookupLocalDict(normalized);
+      const localDefs = dictToDefinitions(localDict);
+      const defs = word?.definitions?.length ? word.definitions : (localDefs.length ? localDefs : await fetchDefinitions(normalized));
+      const zhMeaning = $('zhMeaning').value.trim() || word?.zhMeaning || localDict?.translation || await fetchChineseMeaning(normalized);
+      if (word) {
+        word.status = status;
+        word.note = $('wordNote').value.trim();
+        word.zhMeaning = zhMeaning;
+        word.definitions = defs;
+        word.phonetic = word.phonetic || localDict?.phonetic || '';
+        word.updatedAt = nowIso();
+        if (state.selectedSentence && !word.contexts.some(c => c.sentence === state.selectedSentence)) {
+          word.contexts.unshift(contextPayload(state.selectedSentence));
+        }
+      } else {
+        word = {
+          id: uid(),
+          word: state.selectedWord,
+          normalized,
+          status,
+          note: $('wordNote').value.trim(),
+          zhMeaning,
+          phonetic: localDict?.phonetic || '',
+          definitions: defs,
+          contexts: state.selectedSentence ? [contextPayload(state.selectedSentence)] : [],
+          createdAt: nowIso(),
+          updatedAt: nowIso(),
+          review: { due: nowIso(), interval: 0 }
+        };
+      }
+      await put('words', word);
+      await loadAll();
+      renderReader();
+      renderDefinition(word);
+      $('status').textContent = `${word.word} saved as ${status}.`;
+    }
+
+    async function saveSentence() {
+      if (!state.sentences.length) return;
+      const text = state.sentences[state.active];
+      if (state.sentencesSaved.some(s => s.text === text)) { $('status').textContent = 'Sentence already saved.'; return; }
+      await put('sentences', {
+        id: uid(),
+        text,
+        ...contextPayload(text),
+        createdAt: nowIso(),
+        review: { due: nowIso(), interval: 0 }
+      });
+      await loadAll();
+      $('status').textContent = 'Sentence saved.';
+    }
+
+    function selectedReaderText() {
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed) return '';
+      const range = selection.getRangeAt(0);
+      if (!$('reader').contains(range.commonAncestorContainer)) return '';
+      return selection.toString().replace(/\s+/g, ' ').trim();
+    }
+
+    async function saveSelectedPhrase() {
+      const phrase = selectedReaderText();
+      if (!phrase) {
+        $('status').textContent = 'Select a phrase in the reader first, then click Save Phrase.';
+        return;
+      }
+      const normalized = phrase.toLowerCase();
+      let item = state.phrases.find(p => p.normalized === normalized);
+      if (item) {
+        item.updatedAt = nowIso();
+        if (state.selectedSentence && !item.contexts.some(c => c.sentence === state.selectedSentence)) {
+          item.contexts.unshift(contextPayload(state.selectedSentence));
+        }
+      } else {
+        item = {
+          id: uid(),
+          phrase,
+          normalized,
+          note: '',
+          zhMeaning: '',
+          contexts: state.selectedSentence ? [contextPayload(state.selectedSentence)] : [],
+          createdAt: nowIso(),
+          updatedAt: nowIso(),
+          review: { due: nowIso(), interval: 0 }
+        };
+      }
+      await put('phrases', item);
+      await loadAll();
+      state.tab = 'phrases';
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'phrases'));
+      renderLibrary();
+      $('status').textContent = `Phrase saved: ${phrase}`;
+    }
+
+    function renderLibrary() {
+      const box = $('library');
+      const q = $('searchBox').value.trim().toLowerCase();
+      if (state.tab === 'articles') {
+        const items = state.articles.filter(a => !q || a.title.toLowerCase().includes(q) || a.text.toLowerCase().includes(q));
+        box.innerHTML = items.length ? items.map(a => `
+          <div class="card">
+            <strong>${escapeHtml(a.title)}</strong>
+            <div class="meta">${a.sentenceCount || 0} sentences · updated ${escapeHtml((a.updatedAt || '').slice(0, 10))}</div>
+            <div class="card-actions">
+              <button class="mini" data-open-article="${a.id}">Open</button>
+              <button class="mini secondary" data-speak="${escapeHtml(sentenceSplit(a.text)[0] || a.title)}">Preview audio</button>
+              <button class="mini danger" data-delete-article="${a.id}">Delete</button>
+            </div>
+          </div>
+        `).join('') : '<div class="empty">No articles yet. Paste text and click Save Article.</div>';
+      }
+
+      if (state.tab === 'words') {
+        const items = state.words.filter(w => !q || w.word.toLowerCase().includes(q) || (w.note || '').toLowerCase().includes(q) || w.contexts.some(c => c.sentence.toLowerCase().includes(q)));
+        box.innerHTML = items.length ? items.map(w => `
+          <div class="card">
+            <strong>${escapeHtml(w.word)}</strong> <span class="tag">${escapeHtml(w.status)}</span>
+            <div class="meta">${escapeHtml(w.note || w.contexts[0]?.sentence || '')}</div>
+            <div class="card-actions">
+              <button class="mini secondary" data-speak="${escapeHtml(w.contexts[0]?.sentence || w.word)}">Read context</button>
+              <button class="mini secondary" data-select-word="${escapeHtml(w.word)}">Edit</button>
+              <button class="mini danger" data-delete-word="${w.id}">Delete</button>
+            </div>
+          </div>
+        `).join('') : '<div class="empty">No saved words. Click words in the reader and save them as Learning / Known / Ignore.</div>';
+      }
+
+      if (state.tab === 'phrases') {
+        const items = state.phrases.filter(p => !q || p.phrase.toLowerCase().includes(q) || (p.note || '').toLowerCase().includes(q) || (p.zhMeaning || '').toLowerCase().includes(q) || p.contexts.some(c => c.sentence.toLowerCase().includes(q)));
+        box.innerHTML = items.length ? items.map(p => `
+          <div class="card">
+            <strong>${escapeHtml(p.phrase)}</strong>
+            ${p.zhMeaning ? `<div class="meta">${escapeHtml(p.zhMeaning)}</div>` : ''}
+            <div class="meta">${escapeHtml(p.note || p.contexts[0]?.sentence || '')}</div>
+            <div class="card-actions">
+              <button class="mini secondary" data-speak="${escapeHtml(p.phrase)}">Read phrase</button>
+              <button class="mini secondary" data-speak="${escapeHtml(p.contexts[0]?.sentence || p.phrase)}">Read context</button>
+              <button class="mini danger" data-delete-phrase="${p.id}">Delete</button>
+            </div>
+          </div>
+        `).join('') : '<div class="empty">No saved phrases yet. Select text in the reader, then click Save Phrase.</div>';
+      }
+
+      if (state.tab === 'sentences') {
+        const items = state.sentencesSaved.filter(s => !q || s.text.toLowerCase().includes(q) || (s.title || '').toLowerCase().includes(q));
+        box.innerHTML = items.length ? items.map(s => `
+          <div class="card">
+            <div>${escapeHtml(s.text)}</div>
+            <div class="meta">${escapeHtml(s.title || 'Untitled')}</div>
+            <div class="card-actions">
+              <button class="mini secondary" data-speak="${escapeHtml(s.text)}">Read</button>
+              <button class="mini danger" data-delete-sentence="${s.id}">Delete</button>
+            </div>
+          </div>
+        `).join('') : '<div class="empty">No saved sentences yet.</div>';
+      }
+
+      if (state.tab === 'dictionary') {
+        box.innerHTML = `
+          <div class="card">
+            <strong>ECDICT offline dictionary</strong>
+            <div class="meta">Entries imported: ${state.dictionaryCount}. Download ECDICT CSV from GitHub, then use Import ECDICT. Full CSV files may take a few minutes; try the mini CSV first if you want to test.</div>
+            <div class="card-actions">
+              <label><input id="dictFileInline" type="file" accept=".csv,.tsv,.txt" hidden /><span class="pill" style="cursor:pointer">Import ECDICT CSV</span></label>
+              <button class="mini secondary" data-open-ecdict>Open ECDICT GitHub</button>
+              <button class="mini danger" data-clear-dict>Clear offline dictionary</button>
+            </div>
+          </div>
+        `;
+        const inline = $('dictFileInline');
+        if (inline) inline.addEventListener('change', async e => {
+          if (e.target.files[0]) await importEcdict(e.target.files[0]);
+        });
+      }
+
+      if (state.tab === 'review') {
+        const due = [
+          ...state.words.filter(w => w.status === 'learning').map(w => ({ kind: 'word', ...w })),
+          ...state.phrases.map(p => ({ kind: 'phrase', ...p })),
+          ...state.sentencesSaved.map(s => ({ kind: 'sentence', ...s }))
+        ].filter(item => new Date(item.review?.due || 0) <= new Date())
+         .filter(item => !q || JSON.stringify(item).toLowerCase().includes(q));
+        box.innerHTML = due.length ? due.map(item => {
+          const text = item.kind === 'word' ? item.word : (item.kind === 'phrase' ? item.phrase : item.text);
+          const context = item.kind === 'word' || item.kind === 'phrase' ? item.contexts?.[0]?.sentence : item.text;
+          return `
+            <div class="card">
+              <strong>${escapeHtml(text)}</strong>
+              <div class="meta">${escapeHtml(context || '')}</div>
+              <div class="card-actions">
+                <button class="mini secondary" data-speak="${escapeHtml(context || text)}">Read</button>
+                <button class="mini danger" data-rate-review="${item.kind}:${item.id}:again">Again</button>
+                <button class="mini orange" data-rate-review="${item.kind}:${item.id}:good">Good</button>
+                <button class="mini" data-rate-review="${item.kind}:${item.id}:easy">Easy</button>
+              </div>
+            </div>
+          `;
+        }).join('') : '<div class="empty">Nothing due today. Learning words and saved sentences will appear here.</div>';
+      }
+    }
+
+    async function updateReview(kind, id, rating) {
+      const store = kind === 'word' ? 'words' : (kind === 'phrase' ? 'phrases' : 'sentences');
+      const list = kind === 'word' ? state.words : (kind === 'phrase' ? state.phrases : state.sentencesSaved);
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+      const old = item.review?.interval || 0;
+      let days = 0;
+      if (rating === 'again') days = 0;
+      if (rating === 'good') days = old ? Math.ceil(old * 2.2) : 1;
+      if (rating === 'easy') days = old ? Math.ceil(old * 3.2) : 3;
+      const due = new Date();
+      due.setDate(due.getDate() + days);
+      item.review = { interval: days, due: due.toISOString(), last: nowIso(), rating };
+      item.updatedAt = nowIso();
+      await put(store, item);
+      await loadAll();
+    }
+
+    function snapshot() {
+      return {
+        version: 3,
+        exportedAt: nowIso(),
+        articles: state.articles,
+        words: state.words,
+        phrases: state.phrases,
+        sentences: state.sentencesSaved
+      };
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `deja-lite-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function saveAsExternalFile() {
+      const payload = JSON.stringify(snapshot(), null, 2);
+      if ('showSaveFilePicker' in window) {
+        try {
+          state.fileHandle = await window.showSaveFilePicker({
+            suggestedName: `deja-lite-backup-${new Date().toISOString().slice(0,10)}.json`,
+            types: [{ description: 'JSON file', accept: { 'application/json': ['.json'] } }]
+          });
+          await writeExternalFile(payload);
+          $('saveToFileBtn').disabled = false;
+          $('status').textContent = 'Backup file connected.';
+          return;
+        } catch (e) {
+          if (e.name !== 'AbortError') $('status').textContent = 'File picker failed; using download.';
+        }
+      }
+      exportJson();
+    }
+
+    async function writeExternalFile(payload = JSON.stringify(snapshot(), null, 2)) {
+      if (!state.fileHandle) { $('status').textContent = 'Pick a backup file first.'; return; }
+      const writable = await state.fileHandle.createWritable();
+      await writable.write(payload);
+      await writable.close();
+      $('status').textContent = 'Backup written.';
+    }
+
+    async function importJson(file) {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      for (const a of data.articles || []) await put('articles', a);
+      for (const w of data.words || []) await put('words', w);
+      for (const p of data.phrases || []) await put('phrases', p);
+      for (const s of data.sentences || []) await put('sentences', s);
+      await loadAll();
+      $('status').textContent = 'Import complete.';
+    }
+
+    function loadVoices() {
+      state.voices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+      if (!state.voices.length) state.voices = speechSynthesis.getVoices();
+      $('voiceSelect').innerHTML = state.voices.map(v => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} (${v.lang})</option>`).join('');
+      const preferred = state.voices.find(v => /Natural|Neural|Premium|Australia|Samantha|Google US English|Microsoft Aria|Microsoft Jenny|Microsoft Ava/i.test(v.name));
+      if (preferred) $('voiceSelect').value = preferred.name;
+    }
+
+    function bindEvents() {
+      $('uiLangSelect').value = currentLang();
+      $('uiLangSelect').addEventListener('change', e => {
+        applyLanguage(e.target.value);
+        updateStats();
+      });
+
+      $('buildBtn').addEventListener('click', () => {
+        state.sentences = sentenceSplit($('textInput').value);
+        state.subtitleCues = [];
+        state.active = 0;
+        state.selectedSentence = state.sentences[0] || '';
+        renderReader();
+        $('status').textContent = state.sentences.length ? `Built ${state.sentences.length} sentences.` : 'No sentences found.';
+      });
+
+      $('saveArticleBtn').addEventListener('click', saveArticle);
+      $('loadYoutubeBtn').addEventListener('click', loadYouTubeVideo);
+      $('checkYoutubeBtn').addEventListener('click', checkYouTubeVideo);
+      $('fetchYoutubeSubsBtn').addEventListener('click', fetchYouTubeSubtitles);
+      $('pinVideoBtn').addEventListener('click', togglePinVideo);
+      $('pinVideoBtn').classList.toggle('orange', state.pinVideo);
+      $('clearYoutubeBtn').addEventListener('click', clearYouTubeVideo);
+      $('subtitleFile').addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const raw = await file.text();
+        const parsed = parseSubtitleText(raw, file.name);
+        $('sourceTitle').value = parsed.title;
+        $('sourceUrl').value = state.youtubeVideoId ? `youtube:${state.youtubeVideoId}` : `local-subtitle:${file.name}`;
+        $('textInput').value = parsed.text;
+        state.subtitleCues = parsed.cues || [];
+        state.sentences = state.subtitleCues.length ? state.subtitleCues.map(c => c.text) : parsed.text.split('\n').map(s => s.trim()).filter(Boolean);
+        state.active = 0;
+        state.selectedSentence = state.sentences[0] || '';
+        renderReader();
+        $('status').textContent = state.subtitleCues.length ? `Imported ${state.subtitleCues.length} timed subtitle lines.` : `Imported ${state.sentences.length} subtitle lines.`;
+      });
+
+      $('newArticleBtn').addEventListener('click', () => {
+        state.currentArticleId = null;
+        state.sentences = [];
+        state.subtitleCues = [];
+        state.active = 0;
+        $('sourceTitle').value = '';
+        $('sourceUrl').value = '';
+        $('textInput').value = '';
+        renderReader();
+        $('status').textContent = 'New article.';
+      });
+
+      $('sampleBtn').addEventListener('click', () => {
+        $('sourceTitle').value = 'Sample: Asking for Directions';
+        $('sourceUrl').value = 'local-sample';
+        $('textInput').value = 'Excuse me, could you tell me the way to the nearest train station? I am new here, and I think I may have taken the wrong bus. No worries. Walk straight ahead for two blocks, then turn left at the traffic lights. You will see the station next to a small cafe. Thank you so much. I really appreciate your help.';
+      });
+
+      $('prevBtn').addEventListener('click', async () => { setActive(state.active - 1); await saveArticlePosition(); });
+      $('nextBtn').addEventListener('click', async () => { setActive(state.active + 1); await saveArticlePosition(); });
+      $('playBtn').addEventListener('click', speakCurrent);
+      $('stopBtn').addEventListener('click', () => {
+        speechSynthesis.cancel();
+        if (state.youtubePlayer?.pauseVideo) state.youtubePlayer.pauseVideo();
+        state.videoSegmentMode = false;
+        $('status').textContent = 'Stopped.';
+      });
+      $('loopBtn').addEventListener('click', () => {
+        state.loop = !state.loop;
+        $('loopBtn').textContent = state.loop ? t('loopOn') : t('loopOff');
+        $('loopBtn').classList.toggle('orange', state.loop);
+        if (state.loop && state.autoNext) {
+          state.autoNext = false;
+          $('autoNextBtn').textContent = t('autoNextOff');
+          $('autoNextBtn').classList.remove('orange');
+        }
+      });
+      $('autoNextBtn').addEventListener('click', () => {
+        state.autoNext = !state.autoNext;
+        $('autoNextBtn').textContent = state.autoNext ? t('autoNextOn') : t('autoNextOff');
+        $('autoNextBtn').classList.toggle('orange', state.autoNext);
+        if (state.autoNext && state.loop) {
+          state.loop = false;
+          $('loopBtn').textContent = t('loopOff');
+          $('loopBtn').classList.remove('orange');
+        }
+      });
+      $('translationToggleBtn').addEventListener('click', async () => {
+        state.showTranslations = !state.showTranslations;
+        $('translationToggleBtn').textContent = state.showTranslations ? t('translationOn') : t('translationOff');
+        $('translationToggleBtn').classList.toggle('orange', state.showTranslations);
+        renderReader();
+        if (state.showTranslations) await ensureSentenceTranslation(state.sentences[state.active]);
+      });
+      $('saveSentenceBtn').addEventListener('click', saveSentence);
+      $('savePhraseBtn').addEventListener('click', saveSelectedPhrase);
+      $('rateRange').addEventListener('input', () => $('rateText').textContent = $('rateRange').value);
+
+      $('reader').addEventListener('click', async (e) => {
+        const word = e.target.closest('.word');
+        if (word) { e.stopPropagation(); await selectWord(word.dataset.word, e); return; }
+        const sentence = e.target.closest('.sentence');
+        if (sentence) {
+          setActive(Number(sentence.dataset.index));
+          await saveArticlePosition();
+          if (state.youtubePlayer && state.subtitleCues.length) playCurrentCue();
+          else speakCurrent();
+        }
+      });
+
+      $('markLearningBtn').addEventListener('click', () => saveWordStatus('learning'));
+      $('markKnownBtn').addEventListener('click', () => saveWordStatus('known'));
+      $('markIgnoreBtn').addEventListener('click', () => saveWordStatus('ignore'));
+      $('speakWordBtn').addEventListener('click', () => state.selectedWord && speak(state.selectedWord));
+      $('openDictBtn').addEventListener('click', () => {
+        if (!state.selectedWord) return;
+        window.open(`https://www.oxfordlearnersdictionaries.com/definition/english/${encodeURIComponent(normalizeWord(state.selectedWord))}`, '_blank', 'noopener,noreferrer');
+      });
+      $('openBilingualBtn').addEventListener('click', () => {
+        if (!state.selectedWord) return;
+        const word = encodeURIComponent(normalizeWord(state.selectedWord));
+        window.open(`https://cn.bing.com/dict/search?q=${word}`, '_blank', 'noopener,noreferrer');
+      });
+
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.tab = btn.dataset.tab;
+          document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b === btn));
+          renderLibrary();
+        });
+      });
+      $('searchBox').addEventListener('input', renderLibrary);
+
+      $('library').addEventListener('click', async (e) => {
+        const speakBtn = e.target.closest('[data-speak]');
+        if (speakBtn) speak(speakBtn.dataset.speak);
+        const openArticle = e.target.closest('[data-open-article]');
+        if (openArticle) loadArticle(state.articles.find(a => a.id === openArticle.dataset.openArticle));
+        const delArticle = e.target.closest('[data-delete-article]');
+        if (delArticle && confirm('Delete this article?')) { await del('articles', delArticle.dataset.deleteArticle); await loadAll(); }
+        const selWord = e.target.closest('[data-select-word]');
+        if (selWord) await selectWord(selWord.dataset.selectWord);
+        const delWord = e.target.closest('[data-delete-word]');
+        if (delWord) { await del('words', delWord.dataset.deleteWord); await loadAll(); renderReader(); }
+        const delPhrase = e.target.closest('[data-delete-phrase]');
+        if (delPhrase) { await del('phrases', delPhrase.dataset.deletePhrase); await loadAll(); }
+        const delSentence = e.target.closest('[data-delete-sentence]');
+        if (delSentence) { await del('sentences', delSentence.dataset.deleteSentence); await loadAll(); }
+        const openEcdict = e.target.closest('[data-open-ecdict]');
+        if (openEcdict) window.open('https://github.com/skywind3000/ECDICT', '_blank', 'noopener,noreferrer');
+        const clearDict = e.target.closest('[data-clear-dict]');
+        if (clearDict && confirm('Clear imported ECDICT offline dictionary?')) { await clearStore('dictionary'); await loadAll(); }
+        const rate = e.target.closest('[data-rate-review]');
+        if (rate) {
+          const [kind, id, rating] = rate.dataset.rateReview.split(':');
+          await updateReview(kind, id, rating);
+        }
+      });
+
+      $('exportBtn').addEventListener('click', exportJson);
+      $('saveAsFileBtn').addEventListener('click', saveAsExternalFile);
+      $('saveToFileBtn').addEventListener('click', () => writeExternalFile());
+      $('importFile').addEventListener('change', async e => {
+        if (e.target.files[0]) await importJson(e.target.files[0]);
+      });
+      $('dictFile').addEventListener('change', async e => {
+        if (e.target.files[0]) await importEcdict(e.target.files[0]);
+      });
+      $('clearDictBtn').addEventListener('click', async () => {
+        if (!confirm('Clear imported ECDICT offline dictionary?')) return;
+        await clearStore('dictionary');
+        await loadAll();
+        $('status').textContent = 'Offline dictionary cleared.';
+      });
+      $('wipeBtn').addEventListener('click', async () => {
+        if (!confirm('Delete all local articles, words, phrases, and sentences? Imported ECDICT dictionary will stay unless you clear it separately.')) return;
+        await clearStore('articles'); await clearStore('words'); await clearStore('phrases'); await clearStore('sentences');
+        state.currentArticleId = null; state.sentences = []; state.active = 0;
+        await loadAll(); renderReader();
+      });
+
+      document.addEventListener('keydown', async e => {
+        if (e.target.matches('textarea,input,select')) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (speechSynthesis.speaking) speechSynthesis.cancel();
+          else speakCurrent();
+        }
+        if (e.key === 'ArrowLeft') { setActive(state.active - 1); await saveArticlePosition(); }
+        if (e.key === 'ArrowRight') { setActive(state.active + 1); await saveArticlePosition(); }
+      });
+
+      document.addEventListener('click', e => {
+        const pop = $('wordPopover');
+        if (!pop.classList.contains('visible')) return;
+        if (e.target.closest('#wordPopover') || e.target.closest('.word')) return;
+        pop.classList.remove('visible');
+      });
+
+      window.addEventListener('scroll', updateVideoFloat, { passive: true });
+      window.addEventListener('resize', updateVideoFloat);
+      $('reader').addEventListener('scroll', updateVideoFloat, { passive: true });
+    }
+
+    async function init() {
+      try {
+        state.db = await openDb();
+        await migrateLegacy();
+        await loadAll();
+        bindEvents();
+        loadVoices();
+        speechSynthesis.onvoiceschanged = loadVoices;
+        applyLanguage(currentLang());
+        $('status').textContent = 'Ready. Paste text or open an article.';
+      } catch (e) {
+        $('status').textContent = 'Database failed to open. Try another browser.';
+        console.error(e);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
